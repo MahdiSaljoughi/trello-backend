@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: trello-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-trello_nest}
+      MYSQL_USER: ${DB_USER:-trello_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-trellopassword}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - trello-nest-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: trello-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    depends_on:
+      - mysql
+    networks:
+      - trello-nest-network
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USER:-trello_user}
+      DB_PASSWORD: ${DB_PASSWORD:-trellopassword}
+      DB_DATABASE: ${DB_NAME:-trello_nest}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run start:dev
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  trello-nest-network:
+    driver: bridge
